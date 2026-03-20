@@ -1,0 +1,13 @@
+.DS_Store
+.python-version
+.pytest_cache/
+.terraform/
+.venv/
+__pycache__/
+*.pyc
+*.tfplan
+*.tfstate
+*.tfstate.*
+.zprofile.*.lock
+env/
+venv/

@@ -1,0 +1,8 @@
+LambdaCron result: {{ result_type }}
+
+Message: {{ message | default("Replace this template with your project-specific notification text.") }}
+{% if details is defined and details %}
+
+Details:
+{{ details }}
+{% endif %}

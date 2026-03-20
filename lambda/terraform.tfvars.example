@@ -1,0 +1,6 @@
+repository_name = "my-lambdacron-job"
+image_tag       = "latest"
+
+catalog_description = "My scheduled Lambda job"
+catalog_about_text  = "Public image for my scheduled Lambda job."
+catalog_usage_text  = "Publish this image separately, then feed the repository URL and tag into a downstream deployment repository."

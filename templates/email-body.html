@@ -1,0 +1,9 @@
+<html>
+  <body>
+    <h2>LambdaCron result: {{ result_type }}</h2>
+    <p>{{ message | default("Replace this template with your project-specific notification text.") }}</p>
+    {% if details is defined and details %}
+    <p>{{ details }}</p>
+    {% endif %}
+  </body>
+</html>

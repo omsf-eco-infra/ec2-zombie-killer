@@ -1,0 +1,4 @@
+boto3>=1.42,<2
+lambdacron @ https://github.com/omsf/lambdacron/archive/refs/heads/main.tar.gz
+
+# Add project-specific runtime dependencies below this line.
