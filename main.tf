@@ -1,17 +1,27 @@
 locals {
-  tags                                = merge({ managed_by = "lambdacron-template" }, var.tags)
-  enable_email_notification           = length(var.email_recipients) > 0
-  notification_image_uri_override     = var.notification_image_uri_override == null ? null : trimspace(var.notification_image_uri_override)
-  use_notification_image_override     = local.notification_image_uri_override != null
-  notification_lambda_image_uri       = local.use_notification_image_override ? local.notification_image_uri_override : module.notification_image_republish[0].lambda_image_uri_with_digest
+  application_name                   = "ec2-zombie-killer"
+  tags                               = merge({ managed_by = local.application_name }, var.tags)
+  enable_email_notification          = length(var.email_recipients) > 0
+  notification_image_uri_override    = var.notification_image_uri_override == null ? null : trimspace(var.notification_image_uri_override)
+  use_notification_image_override    = local.notification_image_uri_override != null
+  notification_lambda_image_uri      = local.use_notification_image_override ? local.notification_image_uri_override : module.notification_image_republish[0].lambda_image_uri_with_digest
   default_email_subject_template_file = "${path.module}/templates/email-subject.txt"
   default_email_text_template_file    = "${path.module}/templates/email-body.txt"
   default_email_html_template_file    = "${path.module}/templates/email-body.html"
   email_subject_template_file         = length(var.email_subject_template_file) > 0 ? var.email_subject_template_file : local.default_email_subject_template_file
   email_text_template_file            = length(var.email_text_template_file) > 0 ? var.email_text_template_file : local.default_email_text_template_file
   email_html_template_file            = length(var.email_html_template_file) > 0 ? var.email_html_template_file : local.default_email_html_template_file
-  additional_policy_name              = coalesce(var.scheduled_lambda_additional_policy_name, "lambdacron-template-scheduled-extra-${terraform.workspace}")
-  scheduled_lambda_role_name          = trimprefix(module.lambdacron.scheduled_lambda_role_arn, "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/")
+  project_lambda_env = {
+    MAX_UPTIME_TAG_KEY = var.max_uptime_tag_key
+    ENFORCEMENT_ACTION = var.enforcement_action
+  }
+  mutation_actions = var.enforcement_action == "stop" ? ["ec2:StopInstances"] : var.enforcement_action == "terminate" ? ["ec2:TerminateInstances"] : []
+  ec2_policy_name  = "${local.application_name}-scheduled-ec2-${terraform.workspace}"
+  additional_policy_name = coalesce(
+    var.scheduled_lambda_additional_policy_name,
+    "${local.application_name}-scheduled-extra-${terraform.workspace}",
+  )
+  scheduled_lambda_role_name = trimprefix(module.lambdacron.scheduled_lambda_role_arn, "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/")
 }
 
 check "email_notification_sender_required" {
@@ -21,7 +31,32 @@ check "email_notification_sender_required" {
   }
 }
 
+check "fifo_topic_name_suffix" {
+  assert {
+    condition     = !var.fifo_topic || endswith(var.topic_name, ".fifo")
+    error_message = "topic_name must end with .fifo when fifo_topic is true."
+  }
+}
+
 data "aws_caller_identity" "current" {}
+
+data "aws_iam_policy_document" "scheduled_lambda_ec2" {
+  statement {
+    sid       = "DescribeInstances"
+    actions   = ["ec2:DescribeInstances"]
+    resources = ["*"]
+  }
+
+  dynamic "statement" {
+    for_each = length(local.mutation_actions) == 0 ? [] : [local.mutation_actions]
+
+    content {
+      sid       = "MutateInstances"
+      actions   = statement.value
+      resources = ["*"]
+    }
+  }
+}
 
 provider "aws" {
   region = var.aws_region
@@ -64,7 +99,7 @@ module "lambdacron" {
   fifo_topic                  = var.fifo_topic
   content_based_deduplication = var.content_based_deduplication
 
-  lambda_env      = var.lambda_env
+  lambda_env      = merge(var.lambda_env, local.project_lambda_env)
   timeout         = var.lambda_timeout
   memory_size     = var.lambda_memory_size
   lambda_name     = var.lambda_name
@@ -97,6 +132,24 @@ module "email_notification" {
   enabled     = var.email_enabled
 
   tags = local.tags
+}
+
+resource "aws_iam_policy" "scheduled_lambda_ec2" {
+  name   = local.ec2_policy_name
+  policy = data.aws_iam_policy_document.scheduled_lambda_ec2.json
+  tags   = local.tags
+}
+
+resource "aws_iam_role_policy_attachment" "scheduled_lambda_ec2" {
+  role       = local.scheduled_lambda_role_name
+  policy_arn = aws_iam_policy.scheduled_lambda_ec2.arn
+}
+
+resource "aws_iam_role_policy_attachment" "scheduled_lambda_additional_managed" {
+  for_each = toset(var.scheduled_lambda_additional_policy_arns)
+
+  role       = local.scheduled_lambda_role_name
+  policy_arn = each.value
 }
 
 resource "aws_iam_policy" "scheduled_lambda_additional" {

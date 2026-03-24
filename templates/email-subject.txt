@@ -1,1 +1,1 @@
-Lambda job report: {{ result_type }}
+EC2 zombie killer: {{ summary }}

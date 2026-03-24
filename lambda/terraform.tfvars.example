@@ -1,6 +1,6 @@
-repository_name = "my-lambdacron-job"
+repository_name = "ec2-zombie-killer"
 image_tag       = "latest"
 
-catalog_description = "My scheduled Lambda job"
-catalog_about_text  = "Public image for my scheduled Lambda job."
+catalog_description = "EC2 uptime enforcement Lambda image"
+catalog_about_text  = "Public image for the EC2 zombie killer scheduled Lambda."
 catalog_usage_text  = "Publish this image separately, then feed the repository URL and tag into a downstream deployment repository."

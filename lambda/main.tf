@@ -1,5 +1,5 @@
 locals {
-  tags              = merge({ managed_by = "lambdacron-template" }, var.tags)
+  tags              = merge({ managed_by = "ec2-zombie-killer" }, var.tags)
   lambda_source_dir = "${path.module}/docker"
   dockerfile_path   = "${local.lambda_source_dir}/Dockerfile"
 }

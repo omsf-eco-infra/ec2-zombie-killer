@@ -17,19 +17,19 @@ variable "platform" {
 variable "catalog_description" {
   description = "Short description shown in the ECR Public gallery."
   type        = string
-  default     = "Scheduled Lambda image published from the lambdacron template."
+  default     = "Scheduled Lambda image for enforcing EC2 maximum uptime tags."
 }
 
 variable "catalog_about_text" {
   description = "About text shown in the ECR Public gallery."
   type        = string
-  default     = "Public image for a scheduled Lambda job built from the lambdacron template repository."
+  default     = "Public image for the EC2 zombie killer lambdacron job."
 }
 
 variable "catalog_usage_text" {
   description = "Usage text shown in the ECR Public gallery."
   type        = string
-  default     = "Publish this image separately, then configure a downstream deployment repository to consume the public repository URL and tag."
+  default     = "Publish this image separately, then configure a downstream deployment repository to republish and deploy it with the EC2 uptime enforcement Terraform module."
 }
 
 variable "build_context_paths" {

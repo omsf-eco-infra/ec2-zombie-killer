@@ -1,13 +1,13 @@
 variable "role_name" {
   description = "Name for the GitHub deployer IAM role."
   type        = string
-  default     = "lambdacron-template-github-deployer"
+  default     = "ec2-zombie-killer-github-deployer"
 }
 
 variable "role_description" {
   description = "Description for the GitHub deployer IAM role."
   type        = string
-  default     = "Role assumed by GitHub Actions in a separate deployment repository to deploy infrastructure built from the lambdacron template."
+  default     = "Role assumed by GitHub Actions in a separate deployment repository to deploy the EC2 zombie killer infrastructure."
 }
 
 variable "max_session_duration" {

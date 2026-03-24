@@ -1,8 +1,24 @@
-LambdaCron result: {{ result_type }}
+EC2 zombie killer result: {{ result_type }}
 
-Message: {{ message | default("Replace this template with your project-specific notification text.") }}
-{% if details is defined and details %}
+Summary: {{ summary }}
+Configured action: {{ configured_action }}
+Requested action: {{ requested_action }}
+Tag key: {{ tag_key }}
+Generated at: {{ generated_at }}
 
-Details:
-{{ details }}
+{% if instances %}
+Instances:
+{% for instance in instances %}
+- Instance ID: {{ instance.instance_id }}
+  Name: {{ instance.instance_name or "(unnamed)" }}
+  State: {{ instance.instance_state }}
+  Launch time: {{ instance.launch_time | default("n/a") }}
+  Deadline: {{ instance.deadline_time | default("n/a") }}
+  Elapsed hours: {{ instance.elapsed_hours | default("n/a") }}
+  Max hours uptime: {{ instance.max_hours_uptime | default("n/a") }}
+  Action taken: {{ instance.action_taken | default("n/a") }}
+  Action status: {{ instance.action_status | default("n/a") }}
+  {% if instance.error_code is defined %}Error: {{ instance.error_code }} - {{ instance.error_message }}{% endif %}
+  {% if instance.skip_reason is defined %}Skip reason: {{ instance.skip_reason }}{% endif %}
+{% endfor %}
 {% endif %}

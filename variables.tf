@@ -4,12 +4,12 @@ variable "aws_region" {
 }
 
 variable "schedule_expression" {
-  description = "EventBridge schedule expression."
+  description = "EventBridge schedule expression for the EC2 uptime scan."
   type        = string
 }
 
 variable "topic_name" {
-  description = "SNS topic name for scheduled results."
+  description = "SNS topic name for scheduled enforcement results."
   type        = string
 }
 
@@ -25,8 +25,30 @@ variable "content_based_deduplication" {
   default     = true
 }
 
+variable "max_uptime_tag_key" {
+  description = "Tag key whose value defines the maximum allowed uptime in hours for an EC2 instance."
+  type        = string
+  default     = "max_hours_uptime"
+
+  validation {
+    condition     = length(trimspace(var.max_uptime_tag_key)) > 0
+    error_message = "max_uptime_tag_key must be non-empty."
+  }
+}
+
+variable "enforcement_action" {
+  description = "Action to take for overdue instances. Supported values are notify, stop, and terminate."
+  type        = string
+  default     = "terminate"
+
+  validation {
+    condition     = contains(["notify", "stop", "terminate"], var.enforcement_action)
+    error_message = "enforcement_action must be one of notify, stop, or terminate."
+  }
+}
+
 variable "lambda_env" {
-  description = "Environment variables for the scheduled Lambda."
+  description = "Additional environment variables to merge into the scheduled Lambda. Project-specific settings override conflicting keys."
   type        = map(string)
   default     = {}
 }
@@ -64,16 +86,19 @@ variable "create_test_url" {
 variable "lambda_public_repo_url" {
   description = "Public ECR repository URL for the scheduled Lambda image."
   type        = string
+  default     = "public.ecr.aws/i9p4w7k9/ec2-zombie-killer-lambdacron"
 }
 
 variable "lambda_public_tag" {
   description = "Tag for the public scheduled Lambda image."
   type        = string
+  default     = "latest"
 }
 
 variable "lambda_private_repository_name" {
   description = "Optional name for the private ECR repository that stores the republished scheduled Lambda image."
   type        = string
+  default     = "ec2-zombie-killer"
 }
 
 variable "lambda_enable_kms_encryption" {
@@ -114,7 +139,7 @@ variable "notification_image_uri_override" {
 variable "notification_private_repository_name" {
   description = "Optional name for the private ECR repository that stores the republished notification image."
   type        = string
-  default     = "lambdacron-notification-local"
+  default     = "ec2-zombie-killer-notification"
 }
 
 variable "notification_enable_kms_encryption" {
@@ -132,13 +157,19 @@ variable "notification_kms_key_arn" {
 variable "email_result_types" {
   description = "Result types to subscribe to for email notifications."
   type        = list(string)
-  default     = ["EXAMPLE"]
+  default = [
+    "OVERDUE_INSTANCES",
+    "STOP_REQUESTED",
+    "TERMINATION_REQUESTED",
+    "INSTANCE_ACTION_ERRORS",
+    "INVALID_UPTIME_TAGS",
+  ]
 }
 
 variable "email_fifo_queue_name" {
   description = "Name for the FIFO SQS queue feeding the email notifier. Must end with .fifo."
   type        = string
-  default     = "lambdacron-email.fifo"
+  default     = "ec2-zombie-killer-email.fifo"
 
   validation {
     condition     = endswith(var.email_fifo_queue_name, ".fifo")
@@ -210,6 +241,12 @@ variable "email_enabled" {
   description = "Enable the email notification event source mapping."
   type        = bool
   default     = true
+}
+
+variable "scheduled_lambda_additional_policy_arns" {
+  description = "Additional pre-existing managed policy ARNs to attach to the scheduled Lambda role."
+  type        = list(string)
+  default     = []
 }
 
 variable "scheduled_lambda_additional_policy_json" {

@@ -1,9 +1,52 @@
 <html>
   <body>
-    <h2>LambdaCron result: {{ result_type }}</h2>
-    <p>{{ message | default("Replace this template with your project-specific notification text.") }}</p>
-    {% if details is defined and details %}
-    <p>{{ details }}</p>
+    <h2>EC2 zombie killer result: {{ result_type }}</h2>
+    <p><strong>Summary:</strong> {{ summary }}</p>
+    <p><strong>Configured action:</strong> {{ configured_action }}</p>
+    <p><strong>Requested action:</strong> {{ requested_action }}</p>
+    <p><strong>Tag key:</strong> {{ tag_key }}</p>
+    <p><strong>Generated at:</strong> {{ generated_at }}</p>
+    {% if instances %}
+    <table border="1" cellpadding="6" cellspacing="0">
+      <thead>
+        <tr>
+          <th>Instance ID</th>
+          <th>Name</th>
+          <th>State</th>
+          <th>Launch Time</th>
+          <th>Deadline</th>
+          <th>Elapsed Hours</th>
+          <th>Max Hours</th>
+          <th>Action</th>
+          <th>Status</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for instance in instances %}
+        <tr>
+          <td>{{ instance.instance_id }}</td>
+          <td>{{ instance.instance_name or "(unnamed)" }}</td>
+          <td>{{ instance.instance_state }}</td>
+          <td>{{ instance.launch_time | default("n/a") }}</td>
+          <td>{{ instance.deadline_time | default("n/a") }}</td>
+          <td>{{ instance.elapsed_hours | default("n/a") }}</td>
+          <td>{{ instance.max_hours_uptime | default("n/a") }}</td>
+          <td>{{ instance.action_taken | default("n/a") }}</td>
+          <td>{{ instance.action_status | default("n/a") }}</td>
+          <td>
+            {% if instance.error_code is defined %}
+            {{ instance.error_code }} - {{ instance.error_message }}
+            {% elif instance.skip_reason is defined %}
+            {{ instance.skip_reason }}
+            {% else %}
+            n/a
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
     {% endif %}
   </body>
 </html>
