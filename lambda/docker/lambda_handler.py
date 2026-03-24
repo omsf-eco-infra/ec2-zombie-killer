@@ -35,6 +35,7 @@ except ImportError:  # pragma: no cover - keeps local unit tests lightweight
             return self._perform_task(event, context)
 
 
+logging.basicConfig(level=logging.INFO)
 LOGGER = logging.getLogger(__name__)
 
 DEFAULT_MAX_UPTIME_TAG_KEY = "max_hours_uptime"
@@ -238,6 +239,19 @@ def run_enforcement(
         if tag_value is None:
             continue
 
+        launch_time = normalize_launch_time(instance["LaunchTime"])
+        elapsed_hours = Decimal((evaluation_time - launch_time).total_seconds()) / Decimal(3600)
+        state = (instance.get("State") or {}).get("Name", "unknown")
+        LOGGER.info(
+            "Found candidate instance %s (%s) in state %s with uptime %.2f hours and %s=%s.",
+            instance["InstanceId"],
+            get_instance_name(instance) or "unnamed",
+            state,
+            float(elapsed_hours),
+            config.tag_key,
+            tag_value,
+        )
+
         try:
             max_hours = parse_max_hours(tag_value)
         except ValueError as exc:
@@ -253,12 +267,9 @@ def run_enforcement(
             )
             continue
 
-        launch_time = normalize_launch_time(instance["LaunchTime"])
-        elapsed_hours = Decimal((evaluation_time - launch_time).total_seconds()) / Decimal(3600)
         if elapsed_hours < max_hours:
             continue
 
-        state = (instance.get("State") or {}).get("Name", "unknown")
         if not is_actionable_state(state, config.action):
             LOGGER.info(
                 "Skipping overdue instance %s in state %s for action %s.",
