@@ -1,8 +1,3 @@
-variable "aws_region" {
-  description = "AWS region for private ECR, Lambda, SNS, and SQS resources."
-  type        = string
-}
-
 variable "schedule_expression" {
   description = "EventBridge schedule expression for the EC2 uptime scan."
   type        = string

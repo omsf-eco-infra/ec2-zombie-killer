@@ -28,6 +28,8 @@ It also injects the required EC2 permissions into the scheduled Lambda role:
 - `ec2:StopInstances` when `enforcement_action = "stop"`
 - `ec2:TerminateInstances` when `enforcement_action = "terminate"`
 
+The root module inherits its AWS provider from the calling configuration. See [examples/basic](examples/basic) for a complete caller that configures the AWS region on its provider and then invokes this module.
+
 Example inputs for local interface development are in [terraform.tfvars.example](terraform.tfvars.example), [lambda/terraform.tfvars.example](lambda/terraform.tfvars.example), and [bootstrap-deploy-repo/terraform.tfvars.example](bootstrap-deploy-repo/terraform.tfvars.example).
 
 ## Validation
@@ -35,6 +37,7 @@ Example inputs for local interface development are in [terraform.tfvars.example]
 - Python tests: `python3 -m unittest discover -s tests -p 'test_*.py' -q`
 - Terraform/OpenTofu validation:
   - `tofu init -backend=false && tofu validate`
+  - `tofu -chdir=examples/basic init -backend=false && tofu -chdir=examples/basic validate`
   - `tofu -chdir=lambda init -backend=false && tofu -chdir=lambda validate`
   - `tofu -chdir=bootstrap-deploy-repo init -backend=false && tofu -chdir=bootstrap-deploy-repo validate`
 
