@@ -93,6 +93,8 @@ A separate deployment repository will typically interact with this repo in three
 
 This repository intentionally does not define the deployment workflow for a specific installation of the function. That workflow belongs in the separate deployment repository.
 
+The deployment repository must configure the AWS provider, including its region, before calling this repository's root module. The reusable module intentionally contains no provider configuration. See [examples/basic](examples/basic) for a minimal caller.
+
 ## Local development and validation
 
 Example files are provided for each Terraform root:
@@ -114,6 +116,8 @@ Validate Terraform/OpenTofu roots locally with:
 ```bash
 tofu init -backend=false
 tofu validate
+tofu -chdir=examples/basic init -backend=false
+tofu -chdir=examples/basic validate
 tofu -chdir=lambda init -backend=false
 tofu -chdir=lambda validate
 tofu -chdir=bootstrap-deploy-repo init -backend=false

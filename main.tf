@@ -1,10 +1,10 @@
 locals {
-  application_name                   = "ec2-zombie-killer"
-  tags                               = merge({ managed_by = local.application_name }, var.tags)
-  enable_email_notification          = length(var.email_recipients) > 0
-  notification_image_uri_override    = var.notification_image_uri_override == null ? null : trimspace(var.notification_image_uri_override)
-  use_notification_image_override    = local.notification_image_uri_override != null
-  notification_lambda_image_uri      = local.use_notification_image_override ? local.notification_image_uri_override : module.notification_image_republish[0].lambda_image_uri_with_digest
+  application_name                    = "ec2-zombie-killer"
+  tags                                = merge({ managed_by = local.application_name }, var.tags)
+  enable_email_notification           = length(var.email_recipients) > 0
+  notification_image_uri_override     = var.notification_image_uri_override == null ? null : trimspace(var.notification_image_uri_override)
+  use_notification_image_override     = local.notification_image_uri_override != null
+  notification_lambda_image_uri       = local.use_notification_image_override ? local.notification_image_uri_override : module.notification_image_republish[0].lambda_image_uri_with_digest
   default_email_subject_template_file = "${path.module}/templates/email-subject.txt"
   default_email_text_template_file    = "${path.module}/templates/email-body.txt"
   default_email_html_template_file    = "${path.module}/templates/email-body.html"
@@ -58,10 +58,6 @@ data "aws_iam_policy_document" "scheduled_lambda_ec2" {
   }
 }
 
-provider "aws" {
-  region = var.aws_region
-}
-
 module "lambda_image_republish" {
   source = "git::https://github.com/omsf/lambdacron.git//modules/lambda-image-republish"
 
@@ -92,7 +88,6 @@ module "notification_image_republish" {
 module "lambdacron" {
   source = "git::https://github.com/omsf/lambdacron.git"
 
-  aws_region                  = var.aws_region
   lambda_image_uri            = module.lambda_image_republish.lambda_image_uri_with_digest
   schedule_expression         = var.schedule_expression
   topic_name                  = var.topic_name
